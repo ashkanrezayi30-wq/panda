@@ -151,7 +151,7 @@
     g.beginPath(); g.moveTo(b.x - 2, b.y - 14); g.lineTo(b.x + 2, b.y - 3); g.lineTo(b.x - 4, b.y + 4); g.stroke();
   }
   function text(t, y, size, color = '#24506e') {
-    g.font = size + 'px Lalezar, Tahoma';
+    g.font = "bold " + size + "px 'Vazirmatn RD', Tahoma";
     g.textAlign = 'center';
     g.direction = 'rtl';
     g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff';
