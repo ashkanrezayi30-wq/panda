@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماشین‌حساب پاندا</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Tahoma,sans-serif}
+body{margin:0;background:#cfeaff;color:#222;display:flex;justify-content:center;padding:12px}
+.app{width:100%;max-width:340px}
+.ears{display:flex;justify-content:space-between;padding:0 14px;margin-bottom:-34px}
+.ears i{width:80px;height:80px;border-radius:50%;background:#222}
+.panda{position:relative;background:#fff;border-radius:40px;padding:14px;box-shadow:0 8px 20px #0003}
+.face{display:flex;justify-content:center;gap:34px}
+.eye{width:54px;height:62px;background:#222;border-radius:50%;transform:rotate(28deg);position:relative}
+.eye:last-child{transform:rotate(-28deg)}
+.eye::after{content:"";position:absolute;top:18px;left:18px;width:18px;height:18px;border-radius:50%;background:#fff}
+.nose{width:24px;height:16px;background:#222;border-radius:50%;margin:0 auto 10px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+button,select,input{border:0;border-radius:16px;font-size:18px;padding:12px}
+button{background:#e3f3ff;color:#222;cursor:pointer}
+button:active{transform:scale(.95)}
+.tabs button{flex:1}
+button.on,button.op{background:#2f8fd8;color:#fff}
+button.eq{background:#0b5fa5;color:#fff}
+#screen{direction:ltr;text-align:right;font-size:32px;background:#eef8ff;border-radius:16px;padding:12px;margin-bottom:10px;overflow-x:auto;white-space:nowrap}
+#keys{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#conv>*{display:block;width:100%;margin-bottom:10px;background:#eef8ff}
+#result{text-align:center;font-size:22px;font-weight:bold}
+#info{text-align:center;font-size:13px;color:#666}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ears"><i></i><i></i></div>
+  <div class="panda">
+    <div class="face"><span class="eye"></span><span class="eye"></span></div>
+    <div class="nose"></div>
+    <div class="tabs">
+      <button id="t1" class="on">ماشین‌حساب</button>
+      <button id="t2">تبدیل ارز</button>
+    </div>
+    <div id="calc"><div id="screen">0</div><div id="keys"></div></div>
+    <div id="conv" hidden>
+      <select id="cur"></select>
+      <input id="amount" type="number" inputmode="decimal" value="1" aria-label="مقدار">
+      <input id="rate" type="number" inputmode="decimal" placeholder="نرخ هر واحد به ریال" aria-label="نرخ">
+      <div id="result"></div>
+      <div id="info"></div>
+    </div>
+  </div>
+</div>
+<script>
+window.Telegram?.WebApp?.ready();
+window.Telegram?.WebApp?.expand();
+const $ = id => document.getElementById(id);
+
+// ماشین‌حساب
+let expr = '';
+function calculate(s) {
+  const t = s.match(/\d*\.?\d+\.?|[+\-×÷]/g) || [];
+  let i = 0;
+  const num = () => t[i] === '-' ? (i++, -num()) : parseFloat(t[i++]);
+  const term = () => { let v = num(); while (t[i] === '×' || t[i] === '÷') v = t[i++] === '×' ? v * num() : v / num(); return v; };
+  let v = term();
+  while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + term() : v - term();
+  return v;
+}
+['C','⌫','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','00','0','.','='].forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = k;
+  if ('÷×-+'.includes(k)) b.className = 'op';
+  if (k === '=') b.className = 'eq';
+  b.onclick = () => {
+    if (k === 'C') expr = '';
+    else if (k === '⌫') expr = expr.slice(0, -1);
+    else if (k === '=' || k === '%') {
+      let v = calculate(expr);
+      if (k === '%') v /= 100;
+      expr = Number.isFinite(v) ? String(+v.toFixed(8)) : '';
+    } else expr += k;
+    $('screen').textContent = expr || '0';
+  };
+  $('keys').appendChild(b);
+});
+
+// تبدیل ارز
+const names = {usd:'دلار آمریکا',eur:'یورو',gbp:'پوند انگلیس',aed:'درهم امارات',try:'لیر ترکیه',chf:'فرانک سوئیس',cad:'دلار کانادا',aud:'دلار استرالیا',cny:'یوان چین',jpy:'ین ژاپن',rub:'روبل روسیه',iqd:'دینار عراق',afn:'افغانی',sar:'ریال عربستان',qar:'ریال قطر',omr:'ریال عمان',kwd:'دینار کویت',bhd:'دینار بحرین',azn:'منات آذربایجان',amd:'درام ارمنستان',inr:'روپیه هند',myr:'رینگیت مالزی',thb:'بات تایلند',sgd:'دلار سنگاپور',hkd:'دلار هنگ‌کنگ',sek:'کرون سوئد',nok:'کرون نروژ',dkk:'کرون دانمارک'};
+for (const [c, n] of Object.entries(names)) $('cur').add(new Option(n + ' (' + c.toUpperCase() + ')', c));
+
+function show() {
+  const r = $('amount').value * $('rate').value;
+  $('result').textContent = r ? Math.round(r).toLocaleString('fa-IR') + ' ریال' : '';
+}
+async function loadRate() {
+  const c = $('cur').value;
+  $('rate').value = ''; show();
+  $('info').textContent = 'در حال دریافت نرخ...';
+  try {
+    const res = await fetch('https://cdn.jsdelivr.net/gh/SamadiPour/rial-exchange-rates-archive@data/currency/' + c + '.json');
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    const date = Object.keys(data).filter(k => /^\d{4}\/\d\d\/\d\d$/.test(k)).sort().pop();
+    const toman = Number(data[date].sell);
+    if (!toman) throw new Error('format');
+    if (c !== $('cur').value) return;
+    $('rate').value = toman * 10; // منبع به تومان است
+    $('info').textContent = 'نرخ فروش بازار آزاد، تاریخ ' + date;
+  } catch (e) {
+    if (c !== $('cur').value) return;
+    $('info').textContent = 'نرخ دریافت نشد؛ آن را دستی وارد کنید.';
+  }
+  show();
+}
+$('cur').onchange = loadRate;
+$('amount').oninput = show;
+$('rate').oninput = show;
+function tab(conv) {
+  $('calc').hidden = conv; $('conv').hidden = !conv;
+  $('t1').classList.toggle('on', !conv); $('t2').classList.toggle('on', conv);
+}
+$('t1').onclick = () => tab(false);
+$('t2').onclick = () => tab(true);
+loadRate();
+</script>
+</body>
+</html>
