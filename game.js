@@ -81,9 +81,23 @@
     img.onload = () => { pics[name] = done(img); };
     img.src = src;
   }
-  load('bg', BG, img => img);
-  load('bamboo', BAMBOO, cut);
-  load('panda', PANDA, cut);
+    // خود کد تشخیص می‌دهد کدام عکس پاندا، بامبو یا پس‌زمینه است
+  for (const src of ['1798192862917.jpg', '1798192894497.jpg', '1798192979017.jpg']) {
+    const img = new Image();
+    img.onload = () => {
+      if (img.height > img.width * 1.3) { pics.bg = img; return; }
+      const pic = cut(img);
+      const d = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
+      let green = 0, all = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        all++;
+        if (d[i + 1] > d[i] + 20 && d[i + 1] > d[i + 2] + 20) green++;
+      }
+      pics[green > all * 0.4 ? 'bamboo' : 'panda'] = pic;
+    };
+    img.src = src;
+  }
   // نمایش عکس با ارتفاع دلخواه
   function sprite(pic, cx, cy, h) {
     const w = h * pic.width / pic.height;
